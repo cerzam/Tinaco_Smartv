@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'models/nav_section.dart';
+import 'screens/inicio_screen.dart';
 import 'screens/placeholder_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/side_nav.dart';
@@ -39,26 +40,32 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
 
-  @override
-  Widget build(BuildContext context) {
+  void _goTo(int index) => setState(() => _selectedIndex = index);
+
+  Widget _buildContent() {
     final section = navSections[_selectedIndex];
 
+    if (_selectedIndex == 0) {
+      return InicioScreen(key: const ValueKey(0), onNavigate: _goTo);
+    }
+
+    return PlaceholderScreen(
+      key: ValueKey(_selectedIndex),
+      kicker: section.kicker,
+      title: section.label,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       body: Row(
         children: [
           SideNav(
             selectedIndex: _selectedIndex,
-            onSectionSelected: (index) {
-              setState(() => _selectedIndex = index);
-            },
+            onSectionSelected: _goTo,
           ),
-          Expanded(
-            child: PlaceholderScreen(
-              key: ValueKey(_selectedIndex),
-              kicker: section.kicker,
-              title: section.label,
-            ),
-          ),
+          Expanded(child: _buildContent()),
         ],
       ),
     );
