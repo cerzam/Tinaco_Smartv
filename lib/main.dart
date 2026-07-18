@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'models/nav_section.dart';
 import 'screens/inicio_screen.dart';
+import 'screens/monitoreo_screen.dart';
 import 'screens/placeholder_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/side_nav.dart';
@@ -47,6 +48,9 @@ class _HomeShellState extends State<HomeShell> {
 
     if (_selectedIndex == 0) {
       return InicioScreen(key: const ValueKey(0), onNavigate: _goTo);
+    }
+    if (_selectedIndex == 1) {
+      return const MonitoreoScreen(key: ValueKey(1));
     }
 
     return PlaceholderScreen(
