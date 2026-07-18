@@ -1,0 +1,332 @@
+import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
+import '../widgets/sparkline.dart';
+import '../widgets/status_row.dart';
+import '../widgets/surface_card.dart';
+
+/// Pantalla "Monitoreo": sensor en vivo + estado del sistema.
+///
+/// Datos de ejemplo (dummy) fijos. El botón "Actualizar ahora" simula
+/// localmente el ciclo de espera; se conecta a la solicitud real de
+/// Firebase en feature/tv-firebase-read.
+class MonitoreoScreen extends StatefulWidget {
+  const MonitoreoScreen({super.key});
+
+  @override
+  State<MonitoreoScreen> createState() => _MonitoreoScreenState();
+}
+
+class _MonitoreoScreenState extends State<MonitoreoScreen> {
+  static const int _distanciaCm = 9;
+  static const List<double> _tendencia = [
+    58, 61, 60, 64, 63, 67, 70, 69, 72, 74, 73, 76,
+  ];
+
+  bool _actualizando = false;
+
+  Future<void> _actualizarAhora() async {
+    if (_actualizando) return;
+    setState(() => _actualizando = true);
+    await Future.delayed(const Duration(seconds: 2));
+    if (mounted) setState(() => _actualizando = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 18, 28, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Expanded(
+                child: ScreenHeader(kicker: 'Sensor en vivo', title: 'Monitoreo'),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text(
+                    'Intervalo de lectura',
+                    style: TextStyle(color: AppColors.textTertiary, fontSize: 12),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'cada 30 s',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 6,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: SurfaceCard(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                'PULSO ULTRASÓNICO — HC-SR04',
+                                style: TextStyle(
+                                  color: AppColors.textTertiary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                              const Spacer(),
+                              _PulseIcon(),
+                              const Spacer(),
+                              const Text(
+                                '$_distanciaCm cm',
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'DISTANCIA AL ESPEJO DE AGUA',
+                                style: TextStyle(
+                                  color: AppColors.textTertiary,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Expanded(
+                        flex: 2,
+                        child: SurfaceCard(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'TENDENCIA — ÚLTIMAS 12 LECTURAS',
+                                style: TextStyle(
+                                  color: AppColors.textTertiary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Expanded(child: Sparkline(values: _tendencia)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  flex: 4,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: SurfaceCard(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'ESTADO DEL SISTEMA',
+                                style: TextStyle(
+                                  color: AppColors.textTertiary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                              const Divider(color: AppColors.borderSubtle, height: 18),
+                              const Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    StatusRow(label: 'Nivel actual', value: '98%'),
+                                    StatusRow(
+                                      label: 'Distancia medida',
+                                      value: '$_distanciaCm cm',
+                                    ),
+                                    StatusRow(label: 'Altura del tinaco', value: '120 cm'),
+                                    StatusRow(
+                                      label: 'Conectividad',
+                                      value: 'En línea',
+                                      pillColor: AppColors.accentGreen,
+                                    ),
+                                    StatusRow(
+                                      label: 'Microcontrolador',
+                                      value: 'ESP8266',
+                                    ),
+                                    StatusRow(
+                                      label: 'Base de datos',
+                                      value: 'Firebase RTDB',
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _RefreshButton(
+                        loading: _actualizando,
+                        onTap: _actualizarAhora,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ícono concéntrico que representa el pulso del sensor ultrasónico.
+class _PulseIcon extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 56,
+      height: 56,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.accentBlue.withValues(alpha: 0.25), width: 1.5),
+            ),
+          ),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.accentBlue.withValues(alpha: 0.5), width: 1.5),
+            ),
+          ),
+          Container(
+            width: 20,
+            height: 20,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.accentBlue,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RefreshButton extends StatefulWidget {
+  const _RefreshButton({required this.loading, required this.onTap});
+
+  final bool loading;
+  final VoidCallback onTap;
+
+  @override
+  State<_RefreshButton> createState() => _RefreshButtonState();
+}
+
+class _RefreshButtonState extends State<_RefreshButton> {
+  bool _hasFocus = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onFocusChange: (hasFocus) => setState(() => _hasFocus = hasFocus),
+        onTap: widget.loading ? null : widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: _hasFocus ? AppColors.focusRing : AppColors.borderSubtle,
+              width: _hasFocus ? 2 : 1,
+            ),
+            boxShadow: _hasFocus
+                ? [
+                    BoxShadow(
+                      color: AppColors.focusRing.withValues(alpha: 0.3),
+                      blurRadius: 14,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            children: [
+              if (widget.loading)
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation(AppColors.accentBlue),
+                  ),
+                )
+              else
+                const Icon(Icons.refresh_rounded, size: 18, color: AppColors.accentBlue),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.loading ? 'Esperando al sensor...' : 'Actualizar ahora',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Text(
+                      'Forzar nueva lectura del sensor',
+                      style: TextStyle(color: AppColors.textTertiary, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

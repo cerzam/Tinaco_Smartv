@@ -46,4 +46,26 @@ void main() {
     expect(find.text('Historial'), findsNWidgets(2));
     expect(find.text('Consumo de agua'.toUpperCase()), findsOneWidget);
   });
+
+  testWidgets('Monitoreo muestra el sensor y permite actualizar', (
+    WidgetTester tester,
+  ) async {
+    await _pumpTvApp(tester);
+
+    await tester.tap(find.text('Monitoreo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('SENSOR EN VIVO'), findsOneWidget);
+    expect(find.text('9 cm'), findsWidgets);
+    expect(find.text('En línea'), findsOneWidget);
+    expect(find.text('Actualizar ahora'), findsOneWidget);
+
+    await tester.tap(find.text('Actualizar ahora'));
+    await tester.pump();
+
+    expect(find.text('Esperando al sensor...'), findsOneWidget);
+
+    // Deja que termine el ciclo simulado de 2s para no filtrar timers.
+    await tester.pump(const Duration(seconds: 2));
+  });
 }
