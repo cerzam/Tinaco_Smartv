@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'models/nav_section.dart';
 import 'screens/placeholder_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/side_nav.dart';
@@ -23,23 +24,39 @@ class SmartDripApp extends StatelessWidget {
 
 /// Shell principal: sidebar fijo + área de contenido.
 ///
-/// En esta rama (feature/tv-design-system) la sección activa queda fija
-/// en "Inicio" y el contenido es un placeholder — la navegación real
-/// entre secciones y el foco de control remoto llegan en
-/// feature/tv-navigation.
-class HomeShell extends StatelessWidget {
+/// Navegación real entre las 5 secciones: tap/Enter en un ítem del
+/// sidebar cambia la sección activa. El foco visual (D-pad) se maneja
+/// dentro de cada [SideNavItem]; Flutter traduce las teclas de
+/// dirección del control remoto de Android TV a foco de teclado, así
+/// que arriba/abajo mueven el foco sin código adicional.
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
   @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _selectedIndex = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final section = navSections[_selectedIndex];
+
     return Scaffold(
       body: Row(
         children: [
-          const SideNav(selectedIndex: 0),
-          const Expanded(
+          SideNav(
+            selectedIndex: _selectedIndex,
+            onSectionSelected: (index) {
+              setState(() => _selectedIndex = index);
+            },
+          ),
+          Expanded(
             child: PlaceholderScreen(
-              kicker: 'Panel principal',
-              title: 'Inicio',
+              key: ValueKey(_selectedIndex),
+              kicker: section.kicker,
+              title: section.label,
             ),
           ),
         ],

@@ -2,40 +2,58 @@ import 'package:flutter/material.dart';
 import '../models/nav_section.dart';
 import '../theme/app_colors.dart';
 
-/// Un ítem del sidebar. `selected` dibuja el anillo de foco tipo D-pad
-/// (borde azul con glow) que se ve en el mockup sobre la sección activa.
-class SideNavItem extends StatelessWidget {
+/// Un ítem del sidebar.
+///
+/// - `focusRing` (borde azul con glow) se muestra mientras el ítem tiene
+///   el foco real del control remoto (D-pad), sin importar cuál sección
+///   esté activa.
+/// - `active` marca la sección actualmente visible en el contenido
+///   (texto/ícono en blanco y negrita).
+class SideNavItem extends StatefulWidget {
   const SideNavItem({
     super.key,
     required this.section,
-    required this.selected,
+    required this.active,
+    required this.autofocus,
     this.onTap,
   });
 
   final NavSection section;
-  final bool selected;
+  final bool active;
+  final bool autofocus;
   final VoidCallback? onTap;
 
   @override
+  State<SideNavItem> createState() => _SideNavItemState();
+}
+
+class _SideNavItemState extends State<SideNavItem> {
+  bool _hasFocus = false;
+
+  @override
   Widget build(BuildContext context) {
+    final highlighted = _hasFocus || widget.active;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
+          autofocus: widget.autofocus,
+          onFocusChange: (hasFocus) => setState(() => _hasFocus = hasFocus),
+          onTap: widget.onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: selected ? AppColors.surface : Colors.transparent,
+              color: highlighted ? AppColors.surface : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: selected ? AppColors.focusRing : Colors.transparent,
+                color: _hasFocus ? AppColors.focusRing : Colors.transparent,
                 width: 2,
               ),
-              boxShadow: selected
+              boxShadow: _hasFocus
                   ? [
                       BoxShadow(
                         color: AppColors.focusRing.withValues(alpha: 0.35),
@@ -48,25 +66,25 @@ class SideNavItem extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  section.icon,
+                  widget.section.icon,
                   size: 20,
-                  color: selected ? AppColors.textPrimary : AppColors.textTertiary,
+                  color: highlighted ? AppColors.textPrimary : AppColors.textTertiary,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    section.label,
+                    widget.section.label,
                     style: TextStyle(
-                      color: selected ? AppColors.textPrimary : AppColors.textTertiary,
+                      color: highlighted ? AppColors.textPrimary : AppColors.textTertiary,
                       fontSize: 15,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: highlighted ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                 ),
                 Text(
-                  section.order,
+                  widget.section.order,
                   style: TextStyle(
-                    color: selected ? AppColors.textTertiary : AppColors.textFaint,
+                    color: highlighted ? AppColors.textTertiary : AppColors.textFaint,
                     fontSize: 11,
                     fontFamily: 'monospace',
                   ),
