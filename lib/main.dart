@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'models/nav_section.dart';
+import 'screens/control_screen.dart';
 import 'screens/inicio_screen.dart';
 import 'screens/monitoreo_screen.dart';
 import 'screens/placeholder_screen.dart';
@@ -51,6 +52,9 @@ class _HomeShellState extends State<HomeShell> {
     }
     if (_selectedIndex == 1) {
       return const MonitoreoScreen(key: ValueKey(1));
+    }
+    if (_selectedIndex == 2) {
+      return const ControlScreen(key: ValueKey(2));
     }
 
     return PlaceholderScreen(
