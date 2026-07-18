@@ -41,7 +41,8 @@ class SideNav extends StatelessWidget {
                 itemBuilder: (context, index) {
                   return SideNavItem(
                     section: navSections[index],
-                    selected: index == selectedIndex,
+                    active: index == selectedIndex,
+                    autofocus: index == selectedIndex,
                     onTap: () => onSectionSelected?.call(index),
                   );
                 },
