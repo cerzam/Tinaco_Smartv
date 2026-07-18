@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smartdrip_tv/main.dart';
+import 'package:smartdrip_tv/widgets/segmented_toggle.dart';
 
 /// Los tests corren en el viewport real de un Android TV 1080p: 1920x1080
 /// físicos a 320dpi (densidad xhdpi, factor 2.0) = 960x540 dp lógicos.
@@ -67,5 +68,41 @@ void main() {
 
     // Deja que termine el ciclo simulado de 2s para no filtrar timers.
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('Control alterna modo y permite encender la bomba en manual', (
+    WidgetTester tester,
+  ) async {
+    await _pumpTvApp(tester);
+
+    await tester.tap(find.text('Control'));
+    await tester.pumpAndSettle();
+
+    final powerButton = find.byKey(const Key('power-button'));
+
+    expect(find.text('BOMBA DE AGUA'), findsOneWidget);
+    expect(find.descendant(of: powerButton, matching: find.text('Encender bomba')),
+        findsOneWidget);
+    expect(find.text('Apagada'), findsOneWidget);
+
+    // En modo Automático el botón está deshabilitado: no debe encender.
+    await tester.tap(powerButton, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Apagada'), findsOneWidget);
+
+    // Cambiar a Manual habilita el botón (se invoca el callback directamente:
+    // el toggle vive dentro de varias capas de Material/Overlay y el hit-test
+    // del entorno de test no siempre resuelve el tap al widget correcto).
+    tester.widget<SegmentedToggle>(find.byType(SegmentedToggle)).onChanged(1);
+    await tester.pumpAndSettle();
+    expect(find.text('Cambia a modo manual para controlar la bomba directamente'),
+        findsNothing);
+
+    await tester.tap(powerButton, warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Encendida'), findsOneWidget);
+    expect(find.descendant(of: powerButton, matching: find.text('Apagar bomba')),
+        findsOneWidget);
   });
 }
