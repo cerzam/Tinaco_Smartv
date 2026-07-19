@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/tinaco_data.dart';
 import '../theme/app_colors.dart';
 import '../widgets/rule_card.dart';
 import '../widgets/segmented_toggle.dart';
@@ -7,26 +8,28 @@ import '../widgets/surface_card.dart';
 /// Pantalla "Control": modo de operación de la bomba y reglas de
 /// automatización.
 ///
-/// Estado local de ejemplo (modo/bomba). Se conecta a la escritura real
-/// en Firebase en feature/tv-firebase-control.
-class ControlScreen extends StatefulWidget {
-  const ControlScreen({super.key});
+/// [data] refleja el estado real de Firebase; [onSetModo] y
+/// [onToggleBomba] escriben el cambio al mismo nodo que lee el
+/// ESP8266. Mientras no ha llegado el primer valor, los controles
+/// quedan deshabilitados para no escribir a ciegas.
+class ControlScreen extends StatelessWidget {
+  const ControlScreen({
+    super.key,
+    required this.data,
+    required this.onSetModo,
+    required this.onToggleBomba,
+  });
 
-  @override
-  State<ControlScreen> createState() => _ControlScreenState();
-}
-
-class _ControlScreenState extends State<ControlScreen> {
-  bool _modoAuto = true;
-  bool _bombaEncendida = false;
-
-  void _toggleBomba() {
-    if (_modoAuto) return;
-    setState(() => _bombaEncendida = !_bombaEncendida);
-  }
+  final TinacoData? data;
+  final ValueChanged<bool> onSetModo;
+  final VoidCallback onToggleBomba;
 
   @override
   Widget build(BuildContext context) {
+    final conectado = data != null;
+    final modoAuto = data?.modoAuto ?? true;
+    final bombaEncendida = data?.bombaEncendida ?? false;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 18, 28, 18),
       child: Column(
@@ -47,9 +50,9 @@ class _ControlScreenState extends State<ControlScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    _bombaEncendida ? 'Encendida' : 'Apagada',
+                    !conectado ? '--' : (bombaEncendida ? 'Encendida' : 'Apagada'),
                     style: TextStyle(
-                      color: _bombaEncendida ? AppColors.accentGreen : AppColors.textPrimary,
+                      color: bombaEncendida ? AppColors.accentGreen : AppColors.textPrimary,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -81,18 +84,24 @@ class _ControlScreenState extends State<ControlScreen> {
                         const SizedBox(height: 14),
                         SegmentedToggle(
                           labels: const ['Automático', 'Manual'],
-                          selectedIndex: _modoAuto ? 0 : 1,
-                          onChanged: (i) => setState(() => _modoAuto = i == 0),
+                          selectedIndex: modoAuto ? 0 : 1,
+                          onChanged: conectado ? (i) => onSetModo(i == 0) : (_) {},
                         ),
                         const SizedBox(height: 24),
                         _PowerButton(
                           key: const Key('power-button'),
-                          encendida: _bombaEncendida,
-                          enabled: !_modoAuto,
-                          onTap: _toggleBomba,
+                          encendida: bombaEncendida,
+                          enabled: conectado && !modoAuto,
+                          onTap: onToggleBomba,
                         ),
                         const SizedBox(height: 14),
-                        if (_modoAuto)
+                        if (!conectado)
+                          const Text(
+                            'Conectando con Firebase...',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: AppColors.textFaint, fontSize: 11),
+                          )
+                        else if (modoAuto)
                           const Text(
                             'Cambia a modo manual para controlar la bomba directamente',
                             textAlign: TextAlign.center,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/tinaco_data.dart';
 import '../theme/app_colors.dart';
@@ -8,13 +9,15 @@ import '../widgets/surface_card.dart';
 /// Pantalla "Monitoreo": sensor en vivo + estado del sistema.
 ///
 /// [data] llega en vivo desde Firebase Realtime Database (ver
-/// [HomeShell]/[TinacoService]). El botón "Actualizar ahora" todavía
-/// simula localmente el ciclo de espera; se conecta a la solicitud
-/// real ("solicitar_actualizacion") en feature/tv-firebase-control.
+/// [HomeShell]/[TinacoService]). "Actualizar ahora" escribe
+/// `solicitar_actualizacion: true`; el ESP8266 mide y resetea ese
+/// campo a `false` cuando termina, lo que esta pantalla detecta en el
+/// siguiente valor de [data] para quitar el estado de carga.
 class MonitoreoScreen extends StatefulWidget {
-  const MonitoreoScreen({super.key, required this.data});
+  const MonitoreoScreen({super.key, required this.data, required this.onActualizar});
 
   final TinacoData? data;
+  final Future<bool> Function() onActualizar;
 
   @override
   State<MonitoreoScreen> createState() => _MonitoreoScreenState();
@@ -26,12 +29,36 @@ class _MonitoreoScreenState extends State<MonitoreoScreen> {
   ];
 
   bool _actualizando = false;
+  Timer? _timeoutSeguridad;
+
+  @override
+  void didUpdateWidget(covariant MonitoreoScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // El ESP resetea "solicitar_actualizacion" a false al terminar de medir.
+    if (_actualizando &&
+        oldWidget.data?.solicitarActualizacion == true &&
+        widget.data?.solicitarActualizacion == false) {
+      _finalizarActualizacion();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timeoutSeguridad?.cancel();
+    super.dispose();
+  }
+
+  void _finalizarActualizacion() {
+    _timeoutSeguridad?.cancel();
+    if (mounted) setState(() => _actualizando = false);
+  }
 
   Future<void> _actualizarAhora() async {
     if (_actualizando) return;
     setState(() => _actualizando = true);
-    await Future.delayed(const Duration(seconds: 2));
-    if (mounted) setState(() => _actualizando = false);
+    await widget.onActualizar();
+    // Salvaguarda por si el ESP no responde: no deja la UI trabada.
+    _timeoutSeguridad = Timer(const Duration(seconds: 15), _finalizarActualizacion);
   }
 
   @override
