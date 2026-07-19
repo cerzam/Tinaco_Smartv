@@ -19,6 +19,7 @@ class TinacoService {
   final Duration pollInterval;
 
   Uri get _tinacoUrl => Uri.parse('$databaseUrl/tinaco.json');
+  Uri _campoUrl(String campo) => Uri.parse('$databaseUrl/tinaco/$campo.json');
 
   /// Emite el estado del tinaco cada [pollInterval], mientras alguien
   /// esté escuchando el stream.
@@ -48,5 +49,27 @@ class TinacoService {
     );
 
     return controller.stream;
+  }
+
+  /// Enciende/apaga la bomba. El ESP8266 escucha este mismo campo.
+  Future<bool> setBomba(bool encendida) => _write('bomba_estado', encendida);
+
+  /// Cambia el modo de operación ("automatico" / "manual").
+  Future<bool> setModo({required bool automatico}) =>
+      _write('modo_operacion', automatico ? 'automatico' : 'manual');
+
+  /// Pide al ESP8266 una lectura inmediata del sensor. El propio
+  /// dispositivo resetea este campo a `false` cuando termina de medir.
+  Future<bool> solicitarActualizacion() => _write('solicitar_actualizacion', true);
+
+  Future<bool> _write(String campo, Object value) async {
+    try {
+      final response = await http
+          .put(_campoUrl(campo), body: jsonEncode(value))
+          .timeout(const Duration(seconds: 8));
+      return response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
   }
 }

@@ -79,10 +79,22 @@ class _HomeShellState extends State<HomeShell> {
       return InicioScreen(key: const ValueKey(0), data: _tinaco, onNavigate: _goTo);
     }
     if (_selectedIndex == 1) {
-      return MonitoreoScreen(key: const ValueKey(1), data: _tinaco);
+      return MonitoreoScreen(
+        key: const ValueKey(1),
+        data: _tinaco,
+        onActualizar: _tinacoService.solicitarActualizacion,
+      );
     }
     if (_selectedIndex == 2) {
-      return const ControlScreen(key: ValueKey(2));
+      return ControlScreen(
+        key: const ValueKey(2),
+        data: _tinaco,
+        onSetModo: (auto) => _tinacoService.setModo(automatico: auto),
+        onToggleBomba: () {
+          final actual = _tinaco?.bombaEncendida ?? false;
+          _tinacoService.setBomba(!actual);
+        },
+      );
     }
     if (_selectedIndex == 3) {
       return HistorialScreen(key: const ValueKey(3), nivelActual: _tinaco?.nivelActual);
