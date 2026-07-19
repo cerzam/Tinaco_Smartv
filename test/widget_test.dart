@@ -105,4 +105,20 @@ void main() {
     expect(find.descendant(of: powerButton, matching: find.text('Apagar bomba')),
         findsOneWidget);
   });
+
+  testWidgets('Historial muestra el resumen de consumo y las gráficas', (
+    WidgetTester tester,
+  ) async {
+    await _pumpTvApp(tester);
+
+    await tester.tap(find.text('Historial'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CONSUMO DE AGUA'), findsOneWidget);
+    expect(find.text('792 L'), findsOneWidget);
+    expect(find.text('3,168 L'), findsOneWidget);
+    expect(find.text('1,100 L'), findsOneWidget);
+    expect(find.text('Nivel por día — última semana'.toUpperCase()), findsOneWidget);
+    expect(find.text('Nivel por semana — último mes'.toUpperCase()), findsOneWidget);
+  });
 }
