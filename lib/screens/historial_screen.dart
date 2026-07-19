@@ -6,20 +6,23 @@ import '../widgets/surface_card.dart';
 
 /// Pantalla "Historial": consumo estimado y nivel por día/semana.
 ///
-/// Datos de ejemplo (dummy) fijos, con los mismos valores usados en la
-/// app iOS de TinacoApp. Se conectan al historial real de Firebase en
-/// feature/tv-firebase-read.
+/// El historial diario/semanal no se guarda en Firebase (tampoco en la
+/// app iOS de TinacoApp, que lo genera localmente): solo el último
+/// punto de cada gráfica usa el [nivelActual] real; el resto son datos
+/// de ejemplo fijos.
 class HistorialScreen extends StatelessWidget {
-  const HistorialScreen({super.key});
+  const HistorialScreen({super.key, required this.nivelActual});
 
-  static const double _nivelActual = 98;
+  final double? nivelActual;
+
   static const double _capacidadLitros = 1100;
-  static const List<double> _historialSemana = [72, 68, 75, 60, 55, 80, _nivelActual];
-  static const List<double> _historialMes = [70, 65, 58, _nivelActual];
 
   @override
   Widget build(BuildContext context) {
-    final aguaDisponible = (_capacidadLitros * _nivelActual / 100).round();
+    final nivel = nivelActual ?? 0;
+    final aguaDisponible = (_capacidadLitros * nivel / 100).round();
+    final historialSemana = <double>[72, 68, 75, 60, 55, 80, nivel];
+    final historialMes = <double>[70, 65, 58, nivel];
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 18, 28, 18),
@@ -41,7 +44,7 @@ class HistorialScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '$aguaDisponible L',
+                    nivelActual == null ? '-- L' : '$aguaDisponible L',
                     style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 15,
@@ -56,8 +59,8 @@ class HistorialScreen extends StatelessWidget {
           SizedBox(
             height: 104,
             child: Row(
-              children: const [
-                Expanded(
+              children: [
+                const Expanded(
                   child: SummaryTile(
                     label: 'Esta semana',
                     value: '792 L',
@@ -65,8 +68,8 @@ class HistorialScreen extends StatelessWidget {
                     color: AppColors.accentBlue,
                   ),
                 ),
-                SizedBox(width: 14),
-                Expanded(
+                const SizedBox(width: 14),
+                const Expanded(
                   child: SummaryTile(
                     label: 'Este mes',
                     value: '3,168 L',
@@ -74,12 +77,14 @@ class HistorialScreen extends StatelessWidget {
                     color: AppColors.accentPurple,
                   ),
                 ),
-                SizedBox(width: 14),
+                const SizedBox(width: 14),
                 Expanded(
                   child: SummaryTile(
                     label: 'Capacidad del tinaco',
                     value: '1,100 L',
-                    subtitle: '98% disponible',
+                    subtitle: nivelActual == null
+                        ? 'conectando...'
+                        : '${nivel.round()}% disponible',
                     color: AppColors.accentGreen,
                   ),
                 ),
@@ -94,7 +99,7 @@ class HistorialScreen extends StatelessWidget {
                 Expanded(
                   child: BarChartCard(
                     title: 'Nivel por día — última semana',
-                    values: _historialSemana,
+                    values: historialSemana,
                     labels: const ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
                     color: AppColors.accentBlue,
                   ),
@@ -103,7 +108,7 @@ class HistorialScreen extends StatelessWidget {
                 Expanded(
                   child: BarChartCard(
                     title: 'Nivel por semana — último mes',
-                    values: _historialMes,
+                    values: historialMes,
                     labels: const ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4'],
                     color: AppColors.accentPurple,
                   ),

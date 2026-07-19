@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/tinaco_data.dart';
 import '../theme/app_colors.dart';
 import '../widgets/quick_action_card.dart';
 import '../widgets/radial_gauge.dart';
@@ -7,21 +8,20 @@ import '../widgets/surface_card.dart';
 
 /// Pantalla "Inicio": resumen del panel principal.
 ///
-/// Los valores son datos de ejemplo (dummy) fijos. Se conectan a
-/// Firebase Realtime Database en feature/tv-firebase-read.
+/// [data] llega en vivo desde Firebase Realtime Database (ver
+/// [HomeShell]/[TinacoService]); mientras no ha llegado el primer
+/// valor, se muestra un estado de carga en vez de datos inventados.
 class InicioScreen extends StatelessWidget {
-  const InicioScreen({super.key, this.onNavigate});
+  const InicioScreen({super.key, required this.data, this.onNavigate});
+
+  final TinacoData? data;
 
   /// Permite que los accesos rápidos salten a otra sección del sidebar.
   final ValueChanged<int>? onNavigate;
 
-  // Datos de ejemplo — mismos rangos usados en la app iOS de TinacoApp.
-  static const double _nivel = 98;
-  static const int _distanciaCm = 9;
-  static const double _aguaDisponibleLitros = 1078;
+  // Capacidad del tinaco: no vive en Firebase, es una constante física
+  // del tanque (mismo valor usado en la app iOS de TinacoApp).
   static const double _capacidadLitros = 1100;
-  static const bool _modoAuto = true;
-  static const bool _bombaEncendida = false;
 
   String get _saludo {
     final hour = DateTime.now().hour;
@@ -36,14 +36,22 @@ class InicioScreen extends StatelessWidget {
     return '${two(now.hour)}:${two(now.minute)}:${two(now.second)}';
   }
 
-  Color get _colorNivel {
-    if (_nivel <= 20) return AppColors.accentRed;
-    if (_nivel <= 50) return AppColors.accentOrange;
+  Color _colorNivel(double nivel) {
+    if (nivel <= 20) return AppColors.accentRed;
+    if (nivel <= 50) return AppColors.accentOrange;
     return AppColors.accentBlue;
   }
 
   @override
   Widget build(BuildContext context) {
+    final conectado = data != null;
+    final nivel = data?.nivelActual ?? 0;
+    final distanciaCm = data?.distanciaCm ?? 0;
+    final modoAuto = data?.modoAuto ?? true;
+    final bombaEncendida = data?.bombaEncendida ?? false;
+    final aguaDisponibleLitros = _capacidadLitros * nivel / 100;
+    final colorNivel = _colorNivel(nivel);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 18, 28, 18),
       child: Column(
@@ -64,7 +72,7 @@ class InicioScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    _horaActual,
+                    conectado ? _horaActual : '--:--:--',
                     style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 15,
@@ -87,7 +95,7 @@ class InicioScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        RadialGauge(percent: _nivel, color: _colorNivel),
+                        RadialGauge(percent: nivel, color: colorNivel),
                         const SizedBox(height: 10),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -95,20 +103,26 @@ class InicioScreen extends StatelessWidget {
                             Container(
                               width: 7,
                               height: 7,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.accentGreen,
+                                color: conectado
+                                    ? AppColors.accentGreen
+                                    : AppColors.textFaint,
                               ),
                             ),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                'Actualizando en tiempo real',
+                                conectado
+                                    ? 'Actualizando en tiempo real'
+                                    : 'Conectando con Firebase...',
                                 textAlign: TextAlign.center,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.accentGreen,
+                                style: TextStyle(
+                                  color: conectado
+                                      ? AppColors.accentGreen
+                                      : AppColors.textTertiary,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -131,10 +145,10 @@ class InicioScreen extends StatelessWidget {
                             Expanded(
                               child: StatTile(
                                 icon: Icons.water_drop_rounded,
-                                iconColor: _colorNivel,
+                                iconColor: colorNivel,
                                 label: 'Nivel',
-                                value: '${_nivel.round()}%',
-                                subtitle: _nivel > 80 ? 'Óptimo' : 'Normal',
+                                value: conectado ? '${nivel.round()}%' : '--',
+                                subtitle: nivel > 80 ? 'Óptimo' : 'Normal',
                               ),
                             ),
                             const SizedBox(width: 14),
@@ -143,7 +157,7 @@ class InicioScreen extends StatelessWidget {
                                 icon: Icons.straighten_rounded,
                                 iconColor: AppColors.accentPurple,
                                 label: 'Distancia',
-                                value: '$_distanciaCm cm',
+                                value: conectado ? '$distanciaCm cm' : '--',
                                 subtitle: 'Sensor HC-SR04',
                               ),
                             ),
@@ -159,7 +173,9 @@ class InicioScreen extends StatelessWidget {
                                 icon: Icons.water_rounded,
                                 iconColor: AppColors.accentGreen,
                                 label: 'Agua disponible',
-                                value: '${_aguaDisponibleLitros.round()} L',
+                                value: conectado
+                                    ? '${aguaDisponibleLitros.round()} L'
+                                    : '--',
                                 subtitle: 'de ${_capacidadLitros.round()} L',
                               ),
                             ),
@@ -169,8 +185,8 @@ class InicioScreen extends StatelessWidget {
                                 icon: Icons.autorenew_rounded,
                                 iconColor: AppColors.accentOrange,
                                 label: 'Bomba',
-                                value: _modoAuto ? 'Auto' : 'Manual',
-                                subtitle: _bombaEncendida ? 'Encendida' : 'Apagada',
+                                value: modoAuto ? 'Auto' : 'Manual',
+                                subtitle: bombaEncendida ? 'Encendida' : 'Apagada',
                               ),
                             ),
                           ],
@@ -198,7 +214,7 @@ class InicioScreen extends StatelessWidget {
                 child: QuickActionCard(
                   icon: Icons.power_settings_new_rounded,
                   title: 'Controlar bomba',
-                  subtitle: _modoAuto ? 'Modo automático activo' : 'Modo manual activo',
+                  subtitle: modoAuto ? 'Modo automático activo' : 'Modo manual activo',
                   onTap: () => onNavigate?.call(2),
                 ),
               ),

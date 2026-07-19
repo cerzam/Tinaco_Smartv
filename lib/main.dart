@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'models/nav_section.dart';
+import 'models/tinaco_data.dart';
 import 'screens/configuracion_screen.dart';
 import 'screens/control_screen.dart';
 import 'screens/historial_screen.dart';
 import 'screens/inicio_screen.dart';
 import 'screens/monitoreo_screen.dart';
 import 'screens/placeholder_screen.dart';
+import 'services/tinaco_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/side_nav.dart';
 
@@ -14,7 +17,11 @@ void main() {
 }
 
 class SmartDripApp extends StatelessWidget {
-  const SmartDripApp({super.key});
+  const SmartDripApp({super.key, this.tinacoService});
+
+  /// Permite inyectar un servicio de prueba en los widget tests, sin
+  /// hacer peticiones de red reales.
+  final TinacoService? tinacoService;
 
   @override
   Widget build(BuildContext context) {
@@ -22,20 +29,21 @@ class SmartDripApp extends StatelessWidget {
       title: 'SmartDrip TV',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
-      home: const HomeShell(),
+      home: HomeShell(tinacoService: tinacoService),
     );
   }
 }
 
 /// Shell principal: sidebar fijo + área de contenido.
 ///
-/// Navegación real entre las 5 secciones: tap/Enter en un ítem del
-/// sidebar cambia la sección activa. El foco visual (D-pad) se maneja
-/// dentro de cada [SideNavItem]; Flutter traduce las teclas de
-/// dirección del control remoto de Android TV a foco de teclado, así
-/// que arriba/abajo mueven el foco sin código adicional.
+/// Se suscribe una sola vez a [TinacoService] y reparte el último
+/// [TinacoData] conocido a las pantallas que muestran datos en vivo
+/// (Inicio, Monitoreo, Historial), para no abrir una conexión por
+/// pantalla.
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  const HomeShell({super.key, this.tinacoService});
+
+  final TinacoService? tinacoService;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -44,22 +52,40 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
 
+  late final _tinacoService = widget.tinacoService ?? TinacoService();
+  StreamSubscription<TinacoData>? _tinacoSub;
+  TinacoData? _tinaco;
+
+  @override
+  void initState() {
+    super.initState();
+    _tinacoSub = _tinacoService.watch().listen((data) {
+      setState(() => _tinaco = data);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tinacoSub?.cancel();
+    super.dispose();
+  }
+
   void _goTo(int index) => setState(() => _selectedIndex = index);
 
   Widget _buildContent() {
     final section = navSections[_selectedIndex];
 
     if (_selectedIndex == 0) {
-      return InicioScreen(key: const ValueKey(0), onNavigate: _goTo);
+      return InicioScreen(key: const ValueKey(0), data: _tinaco, onNavigate: _goTo);
     }
     if (_selectedIndex == 1) {
-      return const MonitoreoScreen(key: ValueKey(1));
+      return MonitoreoScreen(key: const ValueKey(1), data: _tinaco);
     }
     if (_selectedIndex == 2) {
       return const ControlScreen(key: ValueKey(2));
     }
     if (_selectedIndex == 3) {
-      return const HistorialScreen(key: ValueKey(3));
+      return HistorialScreen(key: const ValueKey(3), nivelActual: _tinaco?.nivelActual);
     }
     if (_selectedIndex == 4) {
       return const ConfiguracionScreen(key: ValueKey(4));

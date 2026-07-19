@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/tinaco_data.dart';
 import '../theme/app_colors.dart';
 import '../widgets/sparkline.dart';
 import '../widgets/status_row.dart';
@@ -6,18 +7,20 @@ import '../widgets/surface_card.dart';
 
 /// Pantalla "Monitoreo": sensor en vivo + estado del sistema.
 ///
-/// Datos de ejemplo (dummy) fijos. El botón "Actualizar ahora" simula
-/// localmente el ciclo de espera; se conecta a la solicitud real de
-/// Firebase en feature/tv-firebase-read.
+/// [data] llega en vivo desde Firebase Realtime Database (ver
+/// [HomeShell]/[TinacoService]). El botón "Actualizar ahora" todavía
+/// simula localmente el ciclo de espera; se conecta a la solicitud
+/// real ("solicitar_actualizacion") en feature/tv-firebase-control.
 class MonitoreoScreen extends StatefulWidget {
-  const MonitoreoScreen({super.key});
+  const MonitoreoScreen({super.key, required this.data});
+
+  final TinacoData? data;
 
   @override
   State<MonitoreoScreen> createState() => _MonitoreoScreenState();
 }
 
 class _MonitoreoScreenState extends State<MonitoreoScreen> {
-  static const int _distanciaCm = 9;
   static const List<double> _tendencia = [
     58, 61, 60, 64, 63, 67, 70, 69, 72, 74, 73, 76,
   ];
@@ -33,6 +36,10 @@ class _MonitoreoScreenState extends State<MonitoreoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final conectado = widget.data != null;
+    final nivel = widget.data?.nivelActual ?? 0;
+    final distanciaCm = widget.data?.distanciaCm ?? 0;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 18, 28, 18),
       child: Column(
@@ -92,9 +99,9 @@ class _MonitoreoScreenState extends State<MonitoreoScreen> {
                               const Spacer(),
                               _PulseIcon(),
                               const Spacer(),
-                              const Text(
-                                '$_distanciaCm cm',
-                                style: TextStyle(
+                              Text(
+                                conectado ? '$distanciaCm cm' : '-- cm',
+                                style: const TextStyle(
                                   color: AppColors.textPrimary,
                                   fontSize: 26,
                                   fontWeight: FontWeight.w800,
@@ -161,26 +168,34 @@ class _MonitoreoScreenState extends State<MonitoreoScreen> {
                                 ),
                               ),
                               const Divider(color: AppColors.borderSubtle, height: 18),
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                   children: [
-                                    StatusRow(label: 'Nivel actual', value: '98%'),
+                                    StatusRow(
+                                      label: 'Nivel actual',
+                                      value: conectado ? '${nivel.round()}%' : '--',
+                                    ),
                                     StatusRow(
                                       label: 'Distancia medida',
-                                      value: '$_distanciaCm cm',
+                                      value: conectado ? '$distanciaCm cm' : '--',
                                     ),
-                                    StatusRow(label: 'Altura del tinaco', value: '120 cm'),
+                                    const StatusRow(
+                                      label: 'Altura del tinaco',
+                                      value: '120 cm',
+                                    ),
                                     StatusRow(
                                       label: 'Conectividad',
-                                      value: 'En línea',
-                                      pillColor: AppColors.accentGreen,
+                                      value: conectado ? 'En línea' : 'Sin conexión',
+                                      pillColor: conectado
+                                          ? AppColors.accentGreen
+                                          : AppColors.accentRed,
                                     ),
-                                    StatusRow(
+                                    const StatusRow(
                                       label: 'Microcontrolador',
                                       value: 'ESP8266',
                                     ),
-                                    StatusRow(
+                                    const StatusRow(
                                       label: 'Base de datos',
                                       value: 'Firebase RTDB',
                                     ),

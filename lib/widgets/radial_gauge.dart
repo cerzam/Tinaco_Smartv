@@ -72,7 +72,12 @@ class _GaugePainter extends CustomPainter {
 
     canvas.drawCircle(center, radius, track);
 
-    final sweep = 2 * pi * (percent / 100);
+    if (percent <= 0) return;
+
+    // SweepGradient exige startAngle < endAngle: con percent=100 el barrido
+    // completa la vuelta exacta (2*pi), así que se recorta un poco para
+    // evitar que el ángulo de fin coincida con el de inicio.
+    final sweep = (2 * pi * (percent / 100)).clamp(0.001, 2 * pi - 0.001);
     final rect = Rect.fromCircle(center: center, radius: radius);
     final progress = Paint()
       ..shader = SweepGradient(
