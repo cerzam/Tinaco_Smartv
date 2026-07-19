@@ -150,33 +150,62 @@ class _StepperButtonState extends State<_StepperButton> {
 }
 
 /// Interruptor on/off con el gradiente de marca cuando está activo.
-class SettingSwitch extends StatelessWidget {
+///
+/// Usa Material/InkWell (en vez de un GestureDetector simple) para que
+/// sea alcanzable con el foco del control remoto (D-pad) y activable
+/// con Enter — un GestureDetector a secas solo responde al toque.
+class SettingSwitch extends StatefulWidget {
   const SettingSwitch({super.key, required this.value, required this.onChanged});
 
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
+  State<SettingSwitch> createState() => _SettingSwitchState();
+}
+
+class _SettingSwitchState extends State<SettingSwitch> {
+  bool _hasFocus = false;
+
+  @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => onChanged(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        width: 44,
-        height: 26,
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          gradient: value ? AppColors.brandGradient : null,
-          color: value ? null : AppColors.borderMedium,
-          borderRadius: BorderRadius.circular(99),
-        ),
-        child: AnimatedAlign(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(99),
+        onFocusChange: (hasFocus) => setState(() => _hasFocus = hasFocus),
+        onTap: () => widget.onChanged(!widget.value),
+        child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
-            width: 20,
-            height: 20,
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+          width: 44,
+          height: 26,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            gradient: widget.value ? AppColors.brandGradient : null,
+            color: widget.value ? null : AppColors.borderMedium,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(
+              color: _hasFocus ? AppColors.focusRing : Colors.transparent,
+              width: 2,
+            ),
+            boxShadow: _hasFocus
+                ? [
+                    BoxShadow(
+                      color: AppColors.focusRing.withValues(alpha: 0.35),
+                      blurRadius: 10,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : null,
+          ),
+          child: AnimatedAlign(
+            duration: const Duration(milliseconds: 150),
+            alignment: widget.value ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+            ),
           ),
         ),
       ),
