@@ -2,17 +2,42 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smartdrip_tv/main.dart';
+import 'package:smartdrip_tv/models/tinaco_data.dart';
+import 'package:smartdrip_tv/services/tinaco_service.dart';
 import 'package:smartdrip_tv/widgets/segmented_toggle.dart';
+
+/// Servicio de Firebase simulado para los tests: emite un único valor
+/// fijo (o ninguno) en vez de hacer peticiones HTTP reales.
+class _FakeTinacoService extends TinacoService {
+  _FakeTinacoService([this._data]);
+
+  final TinacoData? _data;
+
+  @override
+  Stream<TinacoData> watch() {
+    return _data == null ? const Stream.empty() : Stream.value(_data);
+  }
+}
+
+const _datosPrueba = TinacoData(
+  nivelActual: 98,
+  distanciaCm: 9,
+  bombaEncendida: false,
+  modoAuto: true,
+  solicitarActualizacion: false,
+);
 
 /// Los tests corren en el viewport real de un Android TV 1080p: 1920x1080
 /// físicos a 320dpi (densidad xhdpi, factor 2.0) = 960x540 dp lógicos.
 /// Usar el tamaño de teléfono por defecto oculta overflows que sí
 /// aparecen en el emulador/dispositivo real.
-Future<void> _pumpTvApp(WidgetTester tester) async {
+Future<void> _pumpTvApp(WidgetTester tester, {TinacoData? data = _datosPrueba}) async {
   tester.view.physicalSize = const Size(1920, 1080);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const SmartDripApp());
+  await tester.pumpWidget(SmartDripApp(tinacoService: _FakeTinacoService(data)));
+  // Deja que el primer valor del stream (entregado por microtask) llegue.
+  await tester.pump();
 }
 
 void main() {
@@ -26,7 +51,7 @@ void main() {
     expect(find.text('Configuración'), findsOneWidget);
   });
 
-  testWidgets('Inicio muestra el panel principal con datos de ejemplo', (
+  testWidgets('Inicio muestra el panel principal con datos en vivo', (
     WidgetTester tester,
   ) async {
     await _pumpTvApp(tester);
@@ -34,6 +59,15 @@ void main() {
     expect(find.text('PANEL PRINCIPAL'), findsOneWidget);
     expect(find.text('98%'), findsWidgets);
     expect(find.text('9 cm'), findsOneWidget);
+  });
+
+  testWidgets('Inicio muestra estado de conexión mientras no hay datos', (
+    WidgetTester tester,
+  ) async {
+    await _pumpTvApp(tester, data: null);
+
+    expect(find.text('Conectando con Firebase...'), findsOneWidget);
+    expect(find.text('--:--:--'), findsOneWidget);
   });
 
   testWidgets('Tocar una sección cambia el contenido activo', (
