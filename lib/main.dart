@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'models/nav_section.dart';
+import 'screens/configuracion_screen.dart';
 import 'screens/control_screen.dart';
 import 'screens/historial_screen.dart';
 import 'screens/inicio_screen.dart';
@@ -59,6 +60,9 @@ class _HomeShellState extends State<HomeShell> {
     }
     if (_selectedIndex == 3) {
       return const HistorialScreen(key: ValueKey(3));
+    }
+    if (_selectedIndex == 4) {
+      return const ConfiguracionScreen(key: ValueKey(4));
     }
 
     return PlaceholderScreen(
