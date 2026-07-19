@@ -121,4 +121,21 @@ void main() {
     expect(find.text('Nivel por día — última semana'.toUpperCase()), findsOneWidget);
     expect(find.text('Nivel por semana — último mes'.toUpperCase()), findsOneWidget);
   });
+
+  testWidgets('Configuración permite ajustar altura del tinaco y alternar switches', (
+    WidgetTester tester,
+  ) async {
+    await _pumpTvApp(tester);
+
+    await tester.tap(find.text('Configuración'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('PARÁMETROS DEL SISTEMA'), findsOneWidget);
+    expect(find.text('120 cm'), findsOneWidget);
+    expect(find.text('Conectado'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.pump();
+    expect(find.text('125 cm'), findsOneWidget);
+  });
 }
